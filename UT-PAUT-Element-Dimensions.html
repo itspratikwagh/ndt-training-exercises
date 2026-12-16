@@ -821,6 +821,19 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
+// when embedded (Teachable etc.), tell the host page how tall the content is so the iframe can fit it
+if (window.parent !== window) document.querySelector('header a.back').style.display = 'none';
+if (window.parent !== window && window.ResizeObserver) {
+  const m = document.querySelector('main');
+  let last = 0;
+  const report = () => {
+    const h = Math.ceil(m.offsetTop + m.offsetHeight);
+    if (Math.abs(h - last) > 2) { last = h; window.parent.postMessage({ type: 'ndt-ex-height', page: 'UT-PAUT-Element-Dimensions', height: h }, '*'); }
+  };
+  new ResizeObserver(report).observe(m);
+  window.addEventListener('load', report);
+}
+
 // start on the full probe, then glide into step 1
 resize();
 cam = camFor(6); camFrom = { ...cam }; camTo = { ...cam };
