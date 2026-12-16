@@ -192,7 +192,7 @@ function camFor(s) {
                      : { yaw: -0.62, pitch: 0.62, span: 32, tx: 2.6, ty: 0, tz: -1.2, fx: .5, fy: .25, fw: 1 };
     case 3: return { yaw: 0, pitch: 0.01, span: w ? 9 : 6.2, tx: ex1(15) - (w ? 0.9 : 0.9), ty: -WH / 2, tz: -0.5, fx: .5, fy: w ? .64 : .6, fw: 1 };
     case 4: return { yaw: -0.36, pitch: 0.62, span: w ? 44 : 41, tx: 5.6, ty: 0, tz: -1.2, fx: .5, fy: w ? .52 : .56, fw: 1 };
-    case 6: return { yaw: -0.42, pitch: 0.6, span: w ? 26 : 28, tx: 1.2, ty: 0, tz: -1.2, fx: .5, fy: .5, fw: 1 };
+    case 6: return { yaw: -0.42, pitch: 0.6, span: w ? 27 : 28, tx: 1.2, ty: 0, tz: -1.2, fx: .5, fy: w ? .6 : .62, fw: 1 };
     default: return { yaw: -0.42, pitch: 0.6, span: 31, tx: 1.6, ty: 0, tz: -1.2, fx: .5, fy: .5, fw: 1 };
   }
 }
@@ -291,7 +291,8 @@ function dim(a, b, off, color, label, o = {}) {
     const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
     const d = o.dist == null ? 16 : o.dist, sh = o.shift || [0, 0];
     HALO = false;
-    pill(mx + nx * d + sh[0], my + ny * d + sh[1], label, color);
+    if (o.at === 'start') pill(Math.min(A2[0], B2[0]) - 10, (A2[1] + B2[1]) / 2, label, color, { align: 'right' });
+    else pill(mx + nx * d + sh[0], my + ny * d + sh[1], label, color);
   }
   HALO = false; ctx.restore();
 }
@@ -365,7 +366,7 @@ function elementColor(i, s) {
   if (s === 2 && i === 15) return COL.W;
   if (s === 3 && i === 15) return COL.t;
   if (s === 4 && i >= ACT0 && i <= ACT1) return COL.A;
-  if (s === 6) { if (i === 1) return COL.e; if (i >= 6 && i <= 13) return COL.A; if (i === 15) return COL.W; }
+  if (s === 6) { if (i === 2) return COL.e; if (i >= 6 && i <= 13) return COL.A; if (i === 15) return COL.W; }
   return SILVER;
 }
 
@@ -386,7 +387,7 @@ function draw3D(now, s) {
     const zt = T * (1 + (s === 3 ? 0.07 * vib : 0));
     objs.push({ x0: ex0(i), x1: ex1(i), y0: -WH / 2, y1: WH / 2, z0: 0, z1: zt, col });
   }
-  const gapIdx = s === 1 ? 7 : s === 6 ? 1 : -1;
+  const gapIdx = s === 1 ? 7 : s === 6 ? 2 : -1;
   if (gapIdx >= 0) objs.push({ x0: ex1(gapIdx), x1: ex0(gapIdx + 1), y0: -WH / 2, y1: WH / 2, z0: 0.01, z1: T * 0.98, col: COL.g, alpha: 0.55, stroke: rgba(COL.g, 0.9) });
   if (s === 4) {
     const a = Math.min(1, (now - camT0) / 700);
@@ -438,12 +439,10 @@ function draw3D(now, s) {
     }
   }
   if (s === 6) {
-    dim([ex0(1), yF, T], [ex1(1), yF, T], [0, -1.1, 0], COL.e, 'e', { prog: ann, dist: 12, shift: [-18, 0] });
-    dim([ex0(1), yF, T], [ex0(2), yF, T], [0, -2.6, 0], COL.p, 'p', { prog: ann, dist: 12, shift: [-18, 0] });
-    callout([ex1(1) + G / 2, 1.5, T], -30, -54, 'g', COL.g, ann);
-    dim([ex0(6), yF, T], [ex1(13), yF, T], [0, -1.4, 0], COL.A, 'A = n × p', { prog: ann, dist: 15 });
-    dim([ex1(15), yF, T], [ex1(15), yB, T], [1.5, 0, 0], COL.W, 'W', { prog: ann, dist: 13 });
-    callout([ex1(15), yB, T / 2], 46, -34, 't', COL.t, ann);
+    drawEgpCloseUp(ann, [ex0(2) - 0.2, yF, T]);
+    dim([ex0(6), yF, T], [ex1(13), yF, T], [0, -1.4, 0], COL.A, 'A = n × p  aperture', { prog: ann, dist: 16 });
+    dim([ex1(15), yF, T], [ex1(15), yB, T], [1.5, 0, 0], COL.W, 'W  height', { prog: ann, dist: 16 });
+    callout([ex1(15), yB, T / 2], 40, -40, 't  thickness', COL.t, ann);
   }
   if (s !== 3 && s !== 2) {
     const fp = proj([ex0(0) - 0.4, yB - 1, T]);
@@ -452,6 +451,39 @@ function draw3D(now, s) {
     ctx.restore();
   }
   if (s === 2) drawPlaneInsets(time, ann);
+}
+
+/* ---------- summary close-up: e, g and p are too small to label cleanly on the whole probe ---------- */
+function drawEgpCloseUp(ann, anchor) {
+  if (ann <= 0) return;
+  ctx.save(); ctx.globalAlpha = Math.min(1, ann * 1.6);
+  const w = Math.min(250, CW * 0.6), h = Math.min(118, CH * 0.27), x = 8, y = 8;
+  // leader from the probe to the panel
+  const a = proj(anchor);
+  HALO = true; line(a, [x + w * 0.5, y + h], '#57524d', 1.3, [4, 3]); HALO = false;
+  ctx.beginPath(); ctx.arc(a[0], a[1], 9, 0, Math.PI * 2); ctx.strokeStyle = '#57524d'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, 8) : ctx.rect(x, y, w, h);
+  ctx.fillStyle = 'rgba(255,255,255,0.97)'; ctx.fill(); ctx.strokeStyle = '#ddd6cc'; ctx.lineWidth = 1; ctx.stroke();
+  const fs = FS - 1.5;
+  text(x + 8, y + 12, 'CLOSE-UP (front view)', '#8f8882', { fs, weight: 800 });
+  // three elements: grey | blue e | orange gap | grey
+  const ew = w * 0.2, gw = w * 0.075, eh = h * 0.22, top = y + 26, cx = x + w / 2;
+  const xb = cx - (ew + gw) / 2;            // left edge of the blue element
+  const xs = [xb - gw - ew, xb, xb + ew + gw];
+  xs.forEach((xx, i) => { ctx.fillStyle = i === 1 ? COL.e : '#bfc7d0'; ctx.fillRect(xx, top, ew, eh); });
+  ctx.fillStyle = rgba(COL.g, 0.7); ctx.fillRect(xb + ew, top, gw, eh);
+  ctx.fillStyle = '#4a5059'; ctx.fillRect(xs[0] - 6, top + eh, xs[2] + ew - xs[0] + 12, 7);
+  // chain dimension e | g, then p underneath
+  const y1 = top + eh + 20, y2 = y1 + 24;
+  const tick = (xx, ya, yb, c) => line([xx, ya], [xx, yb], c, 1, [3, 3]);
+  tick(xb, top + eh + 8, y2 + 4, COL.p); tick(xb + ew, top + eh + 8, y1 + 4, COL.e); tick(xb + ew + gw, top + eh + 8, y2 + 4, COL.p);
+  line([xb, y1], [xb + ew, y1], COL.e, 2); arrowHead([xb, y1], -1, 0, COL.e, 6); arrowHead([xb + ew, y1], 1, 0, COL.e, 6);
+  line([xb + ew + gw, y1], [xb + ew + gw + 16, y1], COL.g, 2); arrowHead([xb + ew + gw, y1], -1, 0, COL.g, 6);
+  line([xb, y2], [xb + ew + gw, y2], COL.p, 2); arrowHead([xb, y2], -1, 0, COL.p, 6); arrowHead([xb + ew + gw, y2], 1, 0, COL.p, 6);
+  pill(xb - 6, y1, 'e  width', COL.e, { align: 'right', fs });
+  pill(xb + ew + gw + 20, y1, 'g  gap', COL.g, { align: 'left', fs });
+  pill(xb + ew + gw + 8, y2, 'p = e + g', COL.p, { align: 'left', fs });
+  ctx.restore();
 }
 
 /* ---------- step 3 insets: active plane vs passive plane ---------- */
