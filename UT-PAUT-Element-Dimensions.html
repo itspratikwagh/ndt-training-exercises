@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PAUT Element Dimensions: e, g, p, W, t, D and A</title>
+<style>
+  :root {
+    --page: #f6f3ee; --panel: #fff; --ink: #1f1d1b; --ink-soft: #57524d; --ink-faded: #8f8882; --rule: #ddd6cc;
+    --red: #A82020; --red-deep: #7a1818;
+    /* one color per dimension, used everywhere on the page */
+    --e: #2563eb; --g: #ea7a12; --p: #7c3aed; --W: #059669; --t: #dc2626; --D: #0e7490; --A: #db2777;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: var(--page); color: var(--ink); line-height: 1.5; min-height: 100vh; }
+  .mono { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+  header { background: linear-gradient(135deg, var(--red-deep), var(--red)); color: #fff; padding: 1.2rem 1rem 1rem; }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  header .eyebrow { font-family: ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; opacity: 0.8; margin-bottom: 4px; }
+  header h1 { font-size: clamp(21px, 3.2vw, 29px); font-weight: 800; letter-spacing: -0.01em; line-height: 1.15; text-wrap: balance; }
+  header a.back { color: #fff; opacity: 0.8; font-size: 13px; text-decoration: none; display: inline-block; margin-top: 6px; }
+  header a.back:hover { opacity: 1; text-decoration: underline; }
+  main { padding: 1rem 1rem 3rem; }
+  .lede { color: var(--ink-soft); font-size: 15px; max-width: 820px; margin-bottom: 0.9rem; }
+
+  .stage { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr); grid-template-areas: "viz side" "nav side"; gap: 12px 16px; align-items: start; }
+  .viz { grid-area: viz; background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 6px; }
+  .viz canvas { display: block; width: 100%; border-radius: 7px; touch-action: pan-y; }
+  .side { grid-area: side; background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px 16px; }
+  .nav { grid-area: nav; display: flex; align-items: center; gap: 10px; }
+  .nav button.go { font: 700 15px system-ui, sans-serif; padding: 11px 18px; border-radius: 9px; border: 1px solid var(--rule); background: #fff; color: var(--ink); cursor: pointer; min-width: 96px; touch-action: manipulation; }
+  .nav button.go.next { background: var(--red); border-color: var(--red); color: #fff; }
+  .nav button.go:disabled { opacity: 0.35; cursor: default; }
+  .dots { flex: 1; display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; }
+  .dots button { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--rule); background: #fff; font: 700 12px ui-monospace, Menlo, monospace; color: var(--ink-soft); cursor: pointer; touch-action: manipulation; }
+  .dots button.on { border-color: var(--ink); background: var(--ink); color: #fff; }
+  .dots button.seen { border-color: var(--ink-faded); }
+
+  .stepnum { font-family: ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faded); }
+  .side h2 { font-size: 21px; font-weight: 800; line-height: 1.2; margin: 2px 0 8px; }
+  .side p { font-size: 15px; color: var(--ink-soft); margin-bottom: 8px; }
+  .side p b, .side li b { color: var(--ink); }
+  .side .small { font-size: 13px; }
+  .key { background: #f7f4ef; border-left: 4px solid var(--ink); border-radius: 6px; padding: 8px 11px; font-size: 14px; margin: 8px 0; color: var(--ink); }
+  .formula { font: 700 22px ui-monospace, Menlo, monospace; text-align: center; padding: 8px; margin: 6px 0 8px; background: #faf8f5; border: 1px dashed var(--rule); border-radius: 8px; }
+  .ce { color: var(--e) !important; } .cg { color: var(--g) !important; } .cp { color: var(--p) !important; } .cW { color: var(--W) !important; }
+  .ct { color: var(--t) !important; } .cD { color: var(--D) !important; } .cA { color: var(--A) !important; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--rule); }
+  .chip { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; padding: 3px 8px 3px 4px; border-radius: 99px; border: 1px solid var(--rule); color: var(--ink-faded); opacity: 0.45; }
+  .chip i { font-style: normal; font: 800 12px ui-monospace, Menlo, monospace; color: #fff; border-radius: 99px; min-width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; padding: 0 5px; }
+  .chip.seen { opacity: 0.85; color: var(--ink-soft); }
+  .chip.now { opacity: 1; color: var(--ink); border-color: currentColor; font-weight: 700; }
+
+  .ctl { margin: 10px 0; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 8px; background: #fcfbf9; }
+  .ctl label { display: block; font-size: 13px; font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+  .ctl input[type=range] { width: 100%; height: 28px; }
+  .ctl .val { font: 700 15px ui-monospace, Menlo, monospace; }
+  .seg { display: flex; gap: 6px; margin-top: 8px; }
+  .seg button { flex: 1; font: 600 13px system-ui, sans-serif; padding: 8px 6px; border-radius: 7px; border: 1px solid var(--rule); background: #fff; cursor: pointer; color: var(--ink); touch-action: manipulation; }
+  .seg button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .readout { list-style: none; font-size: 13.5px; margin-top: 8px; display: grid; gap: 3px; }
+  .readout li { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px dotted var(--rule); padding: 2px 0; }
+  .readout li span:last-child { font-family: ui-monospace, Menlo, monospace; font-weight: 700; text-align: right; }
+  .warn { color: #b42318; } .ok { color: #0d904f; }
+
+  .summary { margin-top: 16px; background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; }
+  .summary[hidden] { display: none; }
+  .summary h2 { font-size: 20px; font-weight: 800; margin-bottom: 8px; }
+  .tbl-scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 14.5px; min-width: 560px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-faded); }
+  td.sym { font: 800 16px ui-monospace, Menlo, monospace; white-space: nowrap; }
+  td .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: 1px; }
+
+  @media (max-width: 620px) {
+    table, tbody, tr, td { display: block; min-width: 0; }
+    thead { display: none; }
+    tr { border: 1px solid var(--rule); border-radius: 8px; padding: 6px 10px; margin-bottom: 8px; }
+    td { border: none; padding: 3px 0; }
+    td[data-l]::before { content: attr(data-l) ': '; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-faded); font-weight: 700; }
+    td:first-child { font-weight: 800; font-size: 15.5px; }
+  }
+  @media (max-width: 860px) {
+    .stage { grid-template-columns: 1fr; grid-template-areas: "viz" "nav" "side"; }
+    main { padding: 0.75rem 0.6rem 2.5rem; }
+    .nav button.go { min-width: 78px; padding: 11px 12px; }
+    .dots button { width: 26px; height: 26px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="eyebrow">Phased Array UT · Level II</div>
+    <h1>PAUT element dimensions: which one is “element size”?</h1>
+    <a class="back" href="index.html">← All exercises</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="lede">People say “element size” when they mean width, height, thickness, even diameter. These are different measurements, and each one controls something different. Step through the probe one dimension at a time.</p>
+
+  <div class="stage">
+    <div class="viz"><canvas id="cv" aria-label="Animated phased array probe diagram"></canvas></div>
+    <div class="nav">
+      <button class="go" id="back">← Back</button>
+      <div class="dots" id="dots"></div>
+      <button class="go next" id="next">Next →</button>
+    </div>
+    <div class="side" aria-live="polite">
+      <div class="stepnum" id="stepnum"></div>
+      <h2 id="title"></h2>
+      <div id="body"></div>
+      <div class="legend" id="legend"></div>
+    </div>
+  </div>
+
+  <section class="summary" id="summary" hidden>
+    <h2>Summary: what each dimension controls</h2>
+    <div class="tbl-scroll">
+      <table>
+        <thead><tr><th>Dimension</th><th>Symbol</th><th>Axis</th><th>What it controls</th></tr></thead>
+        <tbody>
+          <tr><td><span class="sw" style="background:var(--e)"></span>Element width</td><td class="sym ce" data-l="Symbol">e</td><td data-l="Axis">Active</td><td data-l="Controls">How far the beam can steer (narrower = wider steering). This is what “element size” usually means.</td></tr>
+          <tr><td><span class="sw" style="background:var(--g)"></span>Gap (kerf)</td><td class="sym cg" data-l="Symbol">g</td><td data-l="Axis">Active</td><td data-l="Controls">Space between elements. Kept small to limit crosstalk and grating lobes.</td></tr>
+          <tr><td><span class="sw" style="background:var(--p)"></span>Pitch</td><td class="sym cp" data-l="Symbol">p = e + g</td><td data-l="Axis">Active</td><td data-l="Controls">Grating lobes (keep p below about λ ÷ (1 + sin θ)). With n, sets the active aperture.</td></tr>
+          <tr><td><span class="sw" style="background:var(--W)"></span>Element height (elevation, passive aperture)</td><td class="sym cW" data-l="Symbol">W</td><td data-l="Axis">Passive</td><td data-l="Controls">Beam size and near field across the row. Not steerable; focused only by a lens or wedge.</td></tr>
+          <tr><td><span class="sw" style="background:var(--t)"></span>Element thickness</td><td class="sym ct" data-l="Symbol">t</td><td data-l="Axis">Front to back (through the element)</td><td data-l="Controls">Frequency: thinner element = higher MHz.</td></tr>
+          <tr><td><span class="sw" style="background:var(--D)"></span>Diameter</td><td class="sym cD" data-l="Symbol">D</td><td data-l="Axis">Round crystals only</td><td data-l="Controls">Conventional single-element UT only. In PAUT it is replaced by A (active) and W (passive).</td></tr>
+          <tr><td><span class="sw" style="background:var(--A)"></span>Active aperture</td><td class="sym cA" data-l="Symbol">A = n × p</td><td data-l="Axis">Active</td><td data-l="Controls">Near field and focusing power in the steered plane. Bigger A = deeper near field, tighter focus.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+'use strict';
+const COL = { e:'#2563eb', g:'#ea7a12', p:'#7c3aed', W:'#059669', t:'#dc2626', D:'#0e7490', A:'#db2777' };
+const NAMES = { e:'width', g:'gap', p:'pitch', W:'height', t:'thickness', D:'diameter', A:'aperture' };
+const REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- probe geometry (scene units, exaggerated so every dimension is visible) ---------- */
+const N = 16, E = 1.0, G = 0.38, P = E + G, L = N * P - G, WH = 8, BZ = -1.8, BM = 0.7;
+const ex0 = i => -L / 2 + i * P, ex1 = i => ex0(i) + E;
+let tmm = 0.4;                       // element thickness in mm (step 4 slider)
+const Tvis = () => tmm * 2.2;        // drawn thickness
+const ACT0 = 4, ACT1 = 11;           // 8 active elements
+const DISC = { x: L / 2 + 8.8, y: 0, R: 4.6 };
+
+/* ---------- physics for the steering step (steel, 5 MHz L-wave) ---------- */
+const V = 5.92, F = 5, LAM = V / F;  // mm/us, MHz, mm
+const PITCHES = { fine: { p: 0.6, e: 0.5 }, coarse: { p: 1.0, e: 0.9 } };
+let pitchKey = 'fine', thetaDeg = 30;
+const sinc = u => Math.abs(u) < 1e-6 ? 1 : Math.sin(u) / u;
+function lobeInfo() {
+  const pc = PITCHES[pitchKey], s = Math.sin(thetaDeg * Math.PI / 180), r = LAM / pc.p;
+  let g = null;
+  if (s - r >= -1) g = Math.asin(s - r) * 180 / Math.PI;
+  else if (s + r <= 1) g = Math.asin(s + r) * 180 / Math.PI;
+  const freeTo = r - 1 >= 1 ? 90 : Math.asin(Math.max(-1, r - 1)) * 180 / Math.PI;
+  return { g, freeTo };
+}
+
+/* ---------- canvas ---------- */
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+let CW = 0, CH = 0, DPR = 1, FS = 13;
+function resize() {
+  const w = cv.parentElement.clientWidth - 12;
+  CW = Math.max(280, w);
+  CH = Math.round(CW >= 600 ? CW * 0.7 : CW * 1.08);
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round(CW * DPR); cv.height = Math.round(CH * DPR);
+  cv.style.height = CH + 'px';
+  FS = CW < 480 ? 11.5 : 13;
+  heatDirty = true;
+  if (step !== 5) { camTo = camFor(step); if (!animating()) cam = { ...camTo }; }
+}
+const wide = () => CW / CH > 1.15;
+
+/* ---------- camera ---------- */
+let cam, camFrom, camTo, camT0 = 0, CAM_DUR = 1100, stepT0 = 0;
+function camFor(s) {
+  const w = wide();
+  switch (s) {
+    case 0: return { yaw: -0.32, pitch: 0.7, span: w ? 17 : 13, tx: ex0(7) + E / 2, ty: -0.6, tz: 0, fx: .5, fy: .5, fw: 1 };
+    case 1: return { yaw: -0.24, pitch: 0.62, span: w ? 11 : 8.5, tx: ex1(7) + G / 2, ty: -WH / 2 + 0.4, tz: 0, fx: .5, fy: .44, fw: 1 };
+    case 2: return w ? { yaw: -0.62, pitch: 0.62, span: 33, tx: 2.6, ty: 0, tz: -1.2, fx: .31, fy: .5, fw: .62 }
+                     : { yaw: -0.62, pitch: 0.62, span: 32, tx: 2.6, ty: 0, tz: -1.2, fx: .5, fy: .25, fw: 1 };
+    case 3: return { yaw: 0, pitch: 0.01, span: w ? 9 : 6.2, tx: ex1(15) - (w ? 0.9 : 0.9), ty: -WH / 2, tz: -0.5, fx: .5, fy: w ? .64 : .6, fw: 1 };
+    case 4: return { yaw: -0.36, pitch: 0.62, span: w ? 44 : 41, tx: 5.6, ty: 0, tz: -1.2, fx: .5, fy: w ? .52 : .56, fw: 1 };
+    case 6: return { yaw: -0.42, pitch: 0.6, span: w ? 27 : 28, tx: 1.2, ty: 0, tz: -1.2, fx: .5, fy: w ? .6 : .62, fw: 1 };
+    default: return { yaw: -0.42, pitch: 0.6, span: 31, tx: 1.6, ty: 0, tz: -1.2, fx: .5, fy: .5, fw: 1 };
+  }
+}
+const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const animating = () => performance.now() - camT0 < CAM_DUR;
+function updateCam(now) {
+  if (!camTo) return;
+  const k = REDUCED ? 1 : Math.max(0, Math.min(1, (now - camT0) / CAM_DUR)), e = ease(k);
+  cam = {};
+  for (const key in camTo) cam[key] = camFrom[key] + (camTo[key] - camFrom[key]) * e;
+}
+let VP = { cx: 0, cy: 0, S: 1 };
+function setVP() { VP = { cx: cam.fx * CW, cy: cam.fy * CH, S: cam.fw * CW / cam.span }; }
+function proj(p) {
+  const x = p[0] - cam.tx, y = p[1] - cam.ty, z = p[2] - cam.tz;
+  const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+  const xr = x * cy - y * sy, yr = x * sy + y * cy;
+  const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+  return [VP.cx + xr * VP.S, VP.cy - (z * cp + yr * sp) * VP.S, yr * cp - z * sp];
+}
+function facing(n) {
+  const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+  const nyr = n[0] * sy + n[1] * cy;
+  return nyr * Math.cos(cam.pitch) - n[2] * Math.sin(cam.pitch) < -1e-6;
+}
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+
+/* ---------- drawing helpers ---------- */
+function rgb(hex) { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+function shade(hex, f) { const c = rgb(hex).map(v => Math.max(0, Math.min(255, Math.round(v * f)))); return `rgb(${c[0]},${c[1]},${c[2]})`; }
+function rgba(hex, a) { const c = rgb(hex); return `rgba(${c[0]},${c[1]},${c[2]},${a})`; }
+function poly(pts, fill, stroke, lw = 0.7) {
+  ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+  ctx.closePath();
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+}
+let HALO = false;
+function line(a, b, color, lw = 1.5, dash) {
+  if (HALO) { HALO = false; line(a, b, 'rgba(255,255,255,0.9)', lw + 3, dash); HALO = true; }
+  ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+  ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.setLineDash(dash || []); ctx.stroke(); ctx.setLineDash([]);
+}
+function arrowHead(p, ux, uy, color, size = 8) {
+  ctx.beginPath(); ctx.moveTo(p[0], p[1]);
+  ctx.lineTo(p[0] - ux * size - uy * size * 0.45, p[1] - uy * size + ux * size * 0.45);
+  ctx.lineTo(p[0] - ux * size + uy * size * 0.45, p[1] - uy * size - ux * size * 0.45);
+  ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+}
+function pill(x, y, text, color, opt = {}) {
+  const fs = opt.fs || FS;
+  ctx.font = `${opt.weight || 800} ${fs}px system-ui, -apple-system, sans-serif`;
+  const w = ctx.measureText(text).width + 12, h = fs + 9;
+  let x0 = opt.align === 'left' ? x : opt.align === 'right' ? x - w : x - w / 2;
+  x0 = Math.max(3, Math.min(CW - w - 3, x0));
+  const y0 = Math.max(3, Math.min(CH - h - 3, y - h / 2));
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x0, y0, w, h, h / 2) : ctx.rect(x0, y0, w, h);
+  ctx.fillStyle = opt.bg || 'rgba(255,255,255,0.94)'; ctx.fill();
+  ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.fillStyle = opt.fg || color; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  ctx.fillText(text, x0 + 6, y0 + h / 2 + 0.5);
+  return { x0, y0, w, h };
+}
+function text(x, y, s, color, opt = {}) {
+  ctx.font = `${opt.weight || 600} ${opt.fs || FS}px system-ui, -apple-system, sans-serif`;
+  ctx.fillStyle = color; ctx.textAlign = opt.align || 'left'; ctx.textBaseline = opt.base || 'middle';
+  ctx.fillText(s, x, y);
+}
+
+/* engineering dimension line between world points a and b, pushed out by world vector off */
+function dim(a, b, off, color, label, o = {}) {
+  const prog = o.prog == null ? 1 : o.prog;
+  if (prog <= 0) return;
+  ctx.save(); ctx.globalAlpha = Math.min(1, prog * 1.6) * (o.alpha || 1); HALO = true;
+  const A = proj(a), B = proj(b), A2 = proj(add(a, off)), B2 = proj(add(b, off));
+  const hasOff = Math.abs(off[0]) + Math.abs(off[1]) + Math.abs(off[2]) > 0;
+  if (hasOff) {
+    const A3 = proj(add(a, mul(off, 1.15))), B3 = proj(add(b, mul(off, 1.15)));
+    line(A, A3, color, 1, [3, 3]); line(B, B3, color, 1, [3, 3]);
+  }
+  const dx = B2[0] - A2[0], dy = B2[1] - A2[1], len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
+  const mx = (A2[0] + B2[0]) / 2, my = (A2[1] + B2[1]) / 2, half = len / 2 * Math.min(1, prog);
+  const P1 = [mx - ux * half, my - uy * half], P2 = [mx + ux * half, my + uy * half];
+  if (len >= 30) {
+    line(P1, P2, color, 2.2); arrowHead(P1, -ux, -uy, color); arrowHead(P2, ux, uy, color);
+  } else {
+    line(A2, B2, color, 2.2);
+    line([A2[0] - ux * 18, A2[1] - uy * 18], A2, color, 2.2); arrowHead(A2, ux, uy, color, 7);
+    line([B2[0] + ux * 18, B2[1] + uy * 18], B2, color, 2.2); arrowHead(B2, -ux, -uy, color, 7);
+  }
+  if (label && prog > 0.5) {
+    let nx, ny;
+    if (hasOff) { nx = A2[0] - A[0]; ny = A2[1] - A[1]; } else { nx = uy; ny = -ux; if (ny > 0) { nx = -nx; ny = -ny; } }
+    const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+    const d = o.dist == null ? 16 : o.dist, sh = o.shift || [0, 0];
+    HALO = false;
+    if (o.at === 'start') pill(Math.min(A2[0], B2[0]) - 10, (A2[1] + B2[1]) / 2, label, color, { align: 'right' });
+    else pill(mx + nx * d + sh[0], my + ny * d + sh[1], label, color);
+  }
+  HALO = false; ctx.restore();
+}
+function callout(world, dx, dy, label, color, prog = 1) {
+  if (prog <= 0) return;
+  ctx.save(); ctx.globalAlpha = Math.min(1, prog * 1.6);
+  const p = proj(world), q = [p[0] + dx, p[1] + dy];
+  HALO = true; line(p, q, color, 1.5); HALO = false;
+  ctx.beginPath(); ctx.arc(p[0], p[1], 3.5, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill();
+  pill(q[0], q[1], label, color, { align: dx < 0 ? 'right' : 'left' });
+  ctx.restore();
+}
+function axisArrow(a, b, label, color, prog = 1, labelAt = 'end', shift = [0, 0]) {
+  if (prog <= 0) return;
+  ctx.save(); ctx.globalAlpha = Math.min(1, prog * 1.6) * 0.95;
+  const A = proj(a), B = proj(b), dx = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dx, dy), ux = dx / l, uy = dy / l;
+  line(A, B, color, 2); arrowHead(B, ux, uy, color, 10); arrowHead(A, -ux, -uy, color, 10);
+  const at = labelAt === 'end' ? B : [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
+  pill(at[0] + shift[0], at[1] + shift[1], label, color, { weight: 700, fg: '#fff', bg: color });
+  ctx.restore();
+}
+
+/* ---------- 3D objects ---------- */
+const FACE_F = { top: 1.0, bottom: 0.45, front: 0.8, back: 0.62, left: 0.66, right: 0.72 };
+function boxFaces(b) {
+  const { x0, x1, y0, y1, z0, z1 } = b;
+  return [
+    { n: [0, 0, 1], k: 'top', pts: [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]] },
+    { n: [0, 0, -1], k: 'bottom', pts: [[x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [x1, y0, z0]] },
+    { n: [0, -1, 0], k: 'front', pts: [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]] },
+    { n: [0, 1, 0], k: 'back', pts: [[x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [x1, y1, z0]] },
+    { n: [-1, 0, 0], k: 'left', pts: [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]] },
+    { n: [1, 0, 0], k: 'right', pts: [[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]] },
+  ];
+}
+function drawBox(b) {
+  ctx.save(); if (b.alpha != null) ctx.globalAlpha = b.alpha;
+  for (const f of boxFaces(b)) {
+    if (!facing(f.n)) continue;
+    const col = (b.faceCol && b.faceCol[f.k]) || b.col;
+    poly(f.pts.map(proj), shade(col, FACE_F[f.k]), b.stroke || 'rgba(20,20,30,0.35)', 0.7);
+  }
+  ctx.restore();
+}
+function drawCyl(o) {
+  const K = 56, top = [], bot = [];
+  for (let k = 0; k <= K; k++) {
+    const a = k / K * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+    top.push(proj([o.x + o.R * c, o.y + o.R * s, o.z1])); bot.push(proj([o.x + o.R * c, o.y + o.R * s, o.z0]));
+  }
+  ctx.save(); if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  for (let k = 0; k < K; k++) {
+    const a = (k + 0.5) / K * Math.PI * 2, n = [Math.cos(a), Math.sin(a), 0];
+    if (!facing(n)) continue;
+    const f = 0.55 + 0.3 * Math.max(0, -0.6 * n[0] - 0.8 * n[1]);
+    poly([bot[k], bot[k + 1], top[k + 1], top[k]], shade(o.col, f), shade(o.col, f));
+  }
+  if (facing([0, 0, 1])) poly(top.slice(0, K), shade(o.col, 1), 'rgba(20,20,30,0.35)');
+  ctx.restore();
+}
+function centerDepth(o) {
+  if (o.type === 'cyl') return proj([o.x, o.y, (o.z0 + o.z1) / 2])[2];
+  return proj([(o.x0 + o.x1) / 2, (o.y0 + o.y1) / 2, (o.z0 + o.z1) / 2])[2];
+}
+
+/* per-step coloring of the elements */
+const SILVER = '#cdd4dc';
+function elementColor(i, s) {
+  if (s === 0 && i === 7) return COL.e;
+  if (s === 1 && i === 7) return COL.e;
+  if (s === 2 && i === 15) return COL.W;
+  if (s === 3 && i === 15) return COL.t;
+  if (s === 4 && i >= ACT0 && i <= ACT1) return COL.A;
+  if (s === 6) { if (i === 2) return COL.e; if (i >= 6 && i <= 13) return COL.A; if (i === 15) return COL.W; }
+  return SILVER;
+}
+
+function draw3D(now, s) {
+  setVP();
+  const T = Tvis();
+  const ann = REDUCED ? 1 : Math.max(0, Math.min(1, (now - camT0 - CAM_DUR * 0.75) / 650));
+  const time = now / 1000;
+
+  // backing block first (everything sits on top of it)
+  drawBox({ x0: -L / 2 - BM, x1: L / 2 + BM, y0: -WH / 2 - BM, y1: WH / 2 + BM, z0: BZ, z1: 0, col: '#4a5059',
+            faceCol: { top: '#5b626c' } });
+
+  const objs = [];
+  const fMHz = 2 / tmm, vib = s === 3 ? Math.sin(time * Math.PI * 2 * fMHz * 0.35) : 0;
+  for (let i = 0; i < N; i++) {
+    const col = elementColor(i, s);
+    const zt = T * (1 + (s === 3 ? 0.07 * vib : 0));
+    objs.push({ x0: ex0(i), x1: ex1(i), y0: -WH / 2, y1: WH / 2, z0: 0, z1: zt, col });
+  }
+  const gapIdx = s === 1 ? 7 : s === 6 ? 2 : -1;
+  if (gapIdx >= 0) objs.push({ x0: ex1(gapIdx), x1: ex0(gapIdx + 1), y0: -WH / 2, y1: WH / 2, z0: 0.01, z1: T * 0.98, col: COL.g, alpha: 0.55, stroke: rgba(COL.g, 0.9) });
+  if (s === 4) {
+    const a = Math.min(1, (now - camT0) / 700);
+    objs.push({ type: 'cyl', x: DISC.x, y: DISC.y, R: DISC.R + 0.8, z0: BZ, z1: 0, col: '#4a5059', alpha: a });
+    objs.push({ type: 'cyl', x: DISC.x, y: DISC.y, R: DISC.R, z0: 0, z1: T, col: COL.D, alpha: a });
+  }
+  objs.sort((a, b) => centerDepth(b) - centerDepth(a));
+  // keep each disc layer order: housing before crystal
+  for (const o of objs) (o.type === 'cyl' ? drawCyl : drawBox)(o);
+  if (s === 4) { // crystal must sit on its housing even if depth sort swapped them
+    const a = Math.min(1, (now - camT0) / 700);
+    drawCyl({ x: DISC.x, y: DISC.y, R: DISC.R, z0: 0, z1: T, col: COL.D, alpha: a });
+  }
+
+  const yF = -WH / 2, yB = WH / 2;
+  if (s === 0) {
+    axisArrow([ex0(2), yB + 2, T], [ex1(12), yB + 2, T], 'Active axis: elements in a row, beam steered', '#3f4650', ann, 'mid', [0, -20]);
+    dim([ex0(7), yF, T], [ex1(7), yF, T], [0, -1.5, 0], COL.e, 'e  element width', { prog: ann, dist: 20 });
+    callout([ex0(7) + E / 2, 0.5, T], wide() ? 70 : 40, -60, 'one element', '#3f4650', ann);
+  }
+  if (s === 1) {
+    dim([ex0(7), yF, T], [ex1(7), yF, T], [0, -1.0, 0], COL.e, 'e', { prog: ann, dist: 14, shift: [-6, 0] });
+    dim([ex1(7), yF, T], [ex0(8), yF, T], [0, -1.0, 0], COL.g, 'g  gap', { prog: ann, dist: 14, shift: [26, -6] });
+    dim([ex0(7), yF, T], [ex0(8), yF, T], [0, -2.4, 0], COL.p, 'p = e + g  pitch', { prog: Math.max(0, ann * 1.4 - 0.4), dist: 16 });
+  }
+  if (s === 2) {
+    axisArrow([ex0(0), yB + 2, T], [ex1(15), yB + 2, T], 'Active axis', '#3f4650', ann, 'mid', [0, -18]);
+    dim([ex1(15), yF, T], [ex1(15), yB, T], [1.6, 0, 0], COL.W, 'W  height', { prog: ann, dist: 18 });
+  }
+  if (s === 3) {
+    dim([ex1(15), yF, 0], [ex1(15), yF, T], [1.3, 0, 0], COL.t, 't', { prog: ann, dist: 14 });
+    const lbl = wide();
+    callout([ex0(14) + 0.5, yF, T], lbl ? -40 : -20, -54, 'Front face: toward the part', '#3f4650', ann);
+    callout([ex0(14) + 0.3, yF, 0], lbl ? -60 : -24, lbl ? 34 : 30, 'Back face: bonded to backing', '#3f4650', ann);
+    const bp = proj([ex1(15), yF - BM, BZ * 0.72]);
+    if (ann > 0) { ctx.save(); ctx.globalAlpha = ann; text(bp[0], bp[1], 'backing block (damps ringing)', '#e9ecef', { fs: FS - 1, align: 'right' }); ctx.restore(); }
+    drawPulseInset(time);
+  }
+  if (s === 4) {
+    dim([ex0(ACT0), yF, T], [ex1(ACT1), yF, T], [0, -1.6, 0], COL.A, 'A = n × p  (8 elements)', { prog: ann, dist: 16 });
+    dim([DISC.x - DISC.R, DISC.y, T], [DISC.x + DISC.R, DISC.y, T], [0, -DISC.R - 1.6, 0], COL.D, 'D  diameter', { prog: ann, dist: 16 });
+    if (wide()) dim([ex1(15), yF, T], [ex1(15), yB, T], [1.2, 0, 0], COL.W, 'W', { prog: ann * 0.8, dist: 12, alpha: 0.75 });
+    if (ann > 0) {
+      ctx.save(); ctx.globalAlpha = ann;
+      const pa = proj([0, yB + 1.5, T]), pd = proj([DISC.x, DISC.y + DISC.R + 1.2, T]);
+      pill(pa[0], pa[1] - 18, 'PAUT: rectangular elements', '#3f4650', { weight: 700 });
+      pill(pd[0], pd[1] - 18, 'Conventional: round crystal', COL.D, { weight: 700 });
+      ctx.restore();
+    }
+  }
+  if (s === 6) {
+    drawEgpCloseUp(ann, [ex0(2) - 0.2, yF, T]);
+    dim([ex0(6), yF, T], [ex1(13), yF, T], [0, -1.4, 0], COL.A, 'A = n × p  aperture', { prog: ann, dist: 16 });
+    dim([ex1(15), yF, T], [ex1(15), yB, T], [1.5, 0, 0], COL.W, 'W  height', { prog: ann, dist: 16 });
+    callout([ex1(15), yB, T / 2], 40, -40, 't  thickness', COL.t, ann);
+  }
+  if (s !== 3 && s !== 2) {
+    const fp = proj([ex0(0) - 0.4, yB - 1, T]);
+    ctx.save(); ctx.globalAlpha = 0.75;
+    text(8, CH - 12, 'Probe shown face-up so you can see the elements. Not to scale.', '#8f8882', { fs: FS - 2, weight: 500 });
+    ctx.restore();
+  }
+  if (s === 2) drawPlaneInsets(time, ann);
+}
+
+/* ---------- summary close-up: e, g and p are too small to label cleanly on the whole probe ---------- */
+function drawEgpCloseUp(ann, anchor) {
+  if (ann <= 0) return;
+  ctx.save(); ctx.globalAlpha = Math.min(1, ann * 1.6);
+  const w = Math.min(250, CW * 0.6), h = Math.min(118, CH * 0.27), x = 8, y = 8;
+  // leader from the probe to the panel
+  const a = proj(anchor);
+  HALO = true; line(a, [x + w * 0.5, y + h], '#57524d', 1.3, [4, 3]); HALO = false;
+  ctx.beginPath(); ctx.arc(a[0], a[1], 9, 0, Math.PI * 2); ctx.strokeStyle = '#57524d'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, 8) : ctx.rect(x, y, w, h);
+  ctx.fillStyle = 'rgba(255,255,255,0.97)'; ctx.fill(); ctx.strokeStyle = '#ddd6cc'; ctx.lineWidth = 1; ctx.stroke();
+  const fs = FS - 1.5;
+  text(x + 8, y + 12, 'CLOSE-UP (front view)', '#8f8882', { fs, weight: 800 });
+  // three elements: grey | blue e | orange gap | grey
+  const ew = w * 0.2, gw = w * 0.075, eh = h * 0.22, top = y + 26, cx = x + w / 2;
+  const xb = cx - (ew + gw) / 2;            // left edge of the blue element
+  const xs = [xb - gw - ew, xb, xb + ew + gw];
+  xs.forEach((xx, i) => { ctx.fillStyle = i === 1 ? COL.e : '#bfc7d0'; ctx.fillRect(xx, top, ew, eh); });
+  ctx.fillStyle = rgba(COL.g, 0.7); ctx.fillRect(xb + ew, top, gw, eh);
+  ctx.fillStyle = '#4a5059'; ctx.fillRect(xs[0] - 6, top + eh, xs[2] + ew - xs[0] + 12, 7);
+  // chain dimension e | g, then p underneath
+  const y1 = top + eh + 20, y2 = y1 + 24;
+  const tick = (xx, ya, yb, c) => line([xx, ya], [xx, yb], c, 1, [3, 3]);
+  tick(xb, top + eh + 8, y2 + 4, COL.p); tick(xb + ew, top + eh + 8, y1 + 4, COL.e); tick(xb + ew + gw, top + eh + 8, y2 + 4, COL.p);
+  line([xb, y1], [xb + ew, y1], COL.e, 2); arrowHead([xb, y1], -1, 0, COL.e, 6); arrowHead([xb + ew, y1], 1, 0, COL.e, 6);
+  line([xb + ew + gw, y1], [xb + ew + gw + 16, y1], COL.g, 2); arrowHead([xb + ew + gw, y1], -1, 0, COL.g, 6);
+  line([xb, y2], [xb + ew + gw, y2], COL.p, 2); arrowHead([xb, y2], -1, 0, COL.p, 6); arrowHead([xb + ew + gw, y2], 1, 0, COL.p, 6);
+  pill(xb - 6, y1, 'e  width', COL.e, { align: 'right', fs });
+  pill(xb + ew + gw + 20, y1, 'g  gap', COL.g, { align: 'left', fs });
+  pill(xb + ew + gw + 8, y2, 'p = e + g', COL.p, { align: 'left', fs });
+  ctx.restore();
+}
+
+/* ---------- step 3 insets: active plane vs passive plane ---------- */
+function insetRects() {
+  if (wide()) {
+    const x = CW * 0.62, w = CW - x - 8, h = (CH - 24) / 2;
+    return [{ x, y: 8, w, h }, { x, y: 16 + h, w, h }];
+  }
+  const y = CH * 0.52, h = CH - y - 8, w = (CW - 24) / 2;
+  return [{ x: 8, y, w, h }, { x: 16 + w, y, w, h }];
+}
+function beamShape(ox, oy, ang, a, len, waistAt, waistW, endW) {
+  const dx = Math.sin(ang), dy = Math.cos(ang), px = Math.cos(ang), py = -Math.sin(ang);
+  const P = (u, v) => [ox + dx * u + px * v, oy + dy * u + py * v];
+  return [P(0, -a), P(len * waistAt, -waistW), P(len, -endW), P(len, endW), P(len * waistAt, waistW), P(0, a)];
+}
+function smoothPoly(pts, fill, stroke) {
+  ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+  ctx.quadraticCurveTo(pts[1][0], pts[1][1], pts[2][0], pts[2][1]);
+  ctx.lineTo(pts[3][0], pts[3][1]);
+  ctx.quadraticCurveTo(pts[4][0], pts[4][1], pts[5][0], pts[5][1]);
+  ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = stroke; ctx.lineWidth = 1.5; ctx.stroke();
+}
+function drawPlaneInsets(time, ann) {
+  const [ra, rp] = insetRects();
+  ctx.save(); ctx.globalAlpha = Math.min(1, ann * 1.5 + 0.15);
+  for (const [r, kind] of [[ra, 'a'], [rp, 'p']]) {
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(r.x, r.y, r.w, r.h, 8) : ctx.rect(r.x, r.y, r.w, r.h);
+    ctx.fillStyle = '#faf8f5'; ctx.fill(); ctx.strokeStyle = '#ddd6cc'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.save(); ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip();
+    const fs = r.w < 200 ? FS - 2 : FS - 1;
+    if (r.w < 260) {
+      text(r.x + 8, r.y + 11, kind === 'a' ? 'ACTIVE PLANE' : 'PASSIVE PLANE', '#57524d', { fs, weight: 800 });
+      text(r.x + 8, r.y + 24, kind === 'a' ? 'along the row' : 'across the row', '#8f8882', { fs: fs - 1, weight: 600 });
+    } else text(r.x + 8, r.y + 12, kind === 'a' ? 'ACTIVE PLANE (along the row)' : 'PASSIVE PLANE (across the row)', '#57524d', { fs, weight: 800 });
+    const top = r.y + 38, elH = 9, rowW = r.w * 0.72, x0 = r.x + (r.w - rowW) / 2;
+    // part surface
+    ctx.fillStyle = '#ece6dc'; ctx.fillRect(r.x + 1, top + elH, r.w - 2, r.h - (top + elH - r.y) - 1);
+    const len = r.h - (top + elH - r.y) - 10, phase = (time * 0.45) % 1;
+    if (kind === 'a') {
+      const pp = rowW / 16, ee = pp * 0.74;
+      for (let i = 0; i < 16; i++) {
+        ctx.fillStyle = i >= ACT0 && i <= ACT1 ? COL.A : '#aab3bd';
+        ctx.fillRect(x0 + i * pp, top, ee, elH);
+      }
+      const ang = 0.52 * Math.sin(time * 0.9), a = 4 * pp - (pp - ee) / 2;
+      const cx = x0 + 8 * pp - (pp - ee) / 2, oy = top + elH;
+      const sh = beamShape(cx, oy, ang, a, len * 1.05, 0.45, a * 0.42, a * 1.0);
+      smoothPoly(sh, rgba(COL.A, 0.22), rgba(COL.A, 0.85));
+      // moving pulse band
+      const u = phase * len, dx = Math.sin(ang), dy = Math.cos(ang);
+      const wv = a * (u < len * 0.45 ? 1 - 0.58 * u / (len * 0.45) : 0.42 + 0.58 * (u - len * 0.45) / (len * 0.55));
+      line([cx + dx * u - dy * wv, oy + dy * u + dx * wv], [cx + dx * u + dy * wv, oy + dy * u - dx * wv], COL.A, 3);
+      const deg = Math.round(ang * 180 / Math.PI);
+      pill(r.x + r.w - 8, r.y + r.h - 18, `steered: ${deg > 0 ? '+' : ''}${deg}°`, COL.A, { align: 'right', fs: fs });
+      // A bracket
+      line([x0 + ACT0 * pp, top - 6], [x0 + ACT1 * pp + ee, top - 6], COL.A, 2);
+      text((x0 + ACT0 * pp + x0 + ACT1 * pp + ee) / 2, top - 15, 'A', COL.A, { align: 'center', weight: 800, fs });
+    } else {
+      ctx.fillStyle = COL.W; ctx.fillRect(x0, top, rowW, elH);
+      // curved lens under the element (focuses only, cannot steer)
+      ctx.beginPath(); ctx.moveTo(x0, top + elH); ctx.quadraticCurveTo(x0 + rowW / 2, top + elH + 14, x0 + rowW, top + elH);
+      ctx.closePath(); ctx.fillStyle = 'rgba(14,116,144,0.25)'; ctx.fill();
+      const a = rowW / 2, cx = x0 + a, oy = top + elH;
+      const sh = beamShape(cx, oy, 0, a, len * 1.05, 0.5, a * 0.3, a * 0.75);
+      smoothPoly(sh, rgba(COL.W, 0.2), rgba(COL.W, 0.85));
+      const u = phase * len, wv = a * (u < len * 0.5 ? 1 - 0.7 * u / (len * 0.5) : 0.3 + 0.45 * (u - len * 0.5) / (len * 0.5));
+      line([cx - wv, oy + u], [cx + wv, oy + u], COL.W, 3);
+      line([x0, top - 6], [x0 + rowW, top - 6], COL.W, 2);
+      text(cx, top - 15, 'W', COL.W, { align: 'center', weight: 800, fs });
+      pill(r.x + r.w - 8, r.y + r.h - 18, 'fixed: 0° only', COL.W, { align: 'right', fs: fs });
+      text(cx, oy + 22, 'lens focuses', '#0e7490', { align: 'center', fs: fs - 1, weight: 600 });
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+/* ---------- step 4 inset: the pulse gets shorter as t gets thinner ---------- */
+function drawPulseInset(time) {
+  const w = Math.min(240, CW * 0.48), h = Math.min(96, CH * 0.2), x = 8, y = 8, f = 2 / tmm;
+  ctx.save();
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, 8) : ctx.rect(x, y, w, h);
+  ctx.fillStyle = 'rgba(255,255,255,0.95)'; ctx.fill(); ctx.strokeStyle = '#ddd6cc'; ctx.stroke();
+  text(x + 8, y + 12, `Pulse from t = ${tmm.toFixed(2)} mm ≈ ${f.toFixed(1)} MHz`, COL.t, { fs: FS - 1.5, weight: 800 });
+  const gx = x + 8, gw = w - 16, gy = y + 24, gh = h - 40, mid = gy + gh / 2;
+  line([gx, mid], [gx + gw, mid], '#ddd6cc', 1);
+  ctx.beginPath();
+  const t0 = 0.32, sig = 0.75 / f;
+  for (let k = 0; k <= 240; k++) {
+    const tt = k / 240; // 0..1 us
+    const v = Math.exp(-Math.pow((tt - t0) / sig, 2)) * Math.sin(2 * Math.PI * f * (tt - t0));
+    const px = gx + tt * gw, py = mid - v * gh * 0.46;
+    k ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+  }
+  ctx.strokeStyle = COL.t; ctx.lineWidth = 2; ctx.stroke();
+  text(gx, y + h - 8, '0', '#8f8882', { fs: FS - 3 }); text(gx + gw, y + h - 8, '1 µs', '#8f8882', { fs: FS - 3, align: 'right' });
+  ctx.restore();
+}
+
+/* ---------- step 6: 2D cross-section with delay law, wavelets and the CW beam field ---------- */
+let heatDirty = true, heatCanvas = document.createElement('canvas'), L2 = null;
+function layout2D() {
+  const topPad = 24, hb = Math.max(46, Math.min(84, CH * 0.14)), probeH = 12;
+  const yTop = topPad + hb + 16 + probeH;
+  const spanX = CW < 480 ? 26 : 32, s = CW / spanX;
+  return { topPad, hb, probeH, yTop, s, spanX, xmin: -spanX / 2, depth: (CH - yTop) / s, med: { x: 0, y: yTop, w: CW, h: CH - yTop } };
+}
+const xs16 = () => Array.from({ length: 16 }, (_, i) => (i - 7.5) * PITCHES[pitchKey].p);
+function delays() {
+  const xs = xs16().slice(ACT0, ACT1 + 1), st = Math.sin(thetaDeg * Math.PI / 180);
+  const m = Math.min(...xs.map(x => x * st));
+  return { xs, tau: xs.map(x => (x * st - m) / V), m, st };
+}
+function computeHeat() {
+  const lay = L2, pc = PITCHES[pitchKey], { xs, tau } = delays();
+  const NX = Math.max(90, Math.min(230, Math.round(lay.med.w / 3))), NZ = Math.max(50, Math.round(NX * lay.med.h / lay.med.w));
+  const k = 2 * Math.PI / LAM, amp = new Float32Array(NX * NZ);
+  let mx = 0;
+  for (let iz = 0; iz < NZ; iz++) {
+    const z = (iz + 0.5) / NZ * lay.depth;
+    for (let ix = 0; ix < NX; ix++) {
+      const x = lay.xmin + (ix + 0.5) / NX * lay.spanX;
+      let re = 0, im = 0;
+      for (let i = 0; i < xs.length; i++) {
+        const dx = x - xs[i], r = Math.hypot(dx, z), sp = dx / r, cp = z / r;
+        const a = Math.abs(sinc(Math.PI * pc.e * sp / LAM)) * cp / Math.sqrt(Math.max(r, 0.4));
+        const ph = k * (r + V * tau[i]);
+        re += a * Math.cos(ph); im -= a * Math.sin(ph);
+      }
+      const v = Math.hypot(re, im); amp[iz * NX + ix] = v;
+      if (z > 2.5 && v > mx) mx = v;
+    }
+  }
+  heatCanvas.width = NX; heatCanvas.height = NZ;
+  const hctx = heatCanvas.getContext('2d'), img = hctx.createImageData(NX, NZ), bg = [24, 21, 31], mg = [219, 39, 119], hi = [255, 214, 232];
+  for (let j = 0; j < NX * NZ; j++) {
+    const db = 20 * Math.log10(Math.max(1e-9, amp[j] / mx));
+    let a = Math.max(0, Math.min(1, (db + 20) / 20)); a = Math.pow(a, 1.3);
+    let c;
+    if (a < 0.7) { const t = a / 0.7; c = bg.map((b, q) => b + (mg[q] - b) * t); }
+    else { const t = (a - 0.7) / 0.3; c = mg.map((b, q) => b + (hi[q] - b) * t); }
+    img.data[j * 4] = c[0]; img.data[j * 4 + 1] = c[1]; img.data[j * 4 + 2] = c[2]; img.data[j * 4 + 3] = 255;
+  }
+  hctx.putImageData(img, 0, 0);
+  heatDirty = false;
+}
+function draw2D(now) {
+  L2 = layout2D();
+  const lay = L2, pc = PITCHES[pitchKey], X = x => (x - lay.xmin) * lay.s, Z = z => lay.yTop + z * lay.s;
+  if (heatDirty) computeHeat();
+  const { xs, tau, m, st } = delays(), ct = Math.cos(thetaDeg * Math.PI / 180), th = thetaDeg * Math.PI / 180;
+  const tauMax = Math.max(...tau), loop = tauMax + lay.depth / V * 1.05 + 0.5;
+  const tSim = REDUCED ? tauMax + lay.depth / V * 0.45 : ((now - stepT0) / 1000 * 1.35) % loop;
+
+  ctx.fillStyle = '#fbfaf8'; ctx.fillRect(0, 0, CW, lay.yTop);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(heatCanvas, lay.med.x, lay.med.y, lay.med.w, lay.med.h);
+  text(8, 12, 'Delay law (each bar = how long that element waits)', '#57524d', { fs: FS - 1.5, weight: 700 });
+
+  // probe: backing + 16 elements
+  const all = xs16(), ePx = pc.e * lay.s, yEl = lay.yTop - lay.probeH;
+  ctx.fillStyle = '#4a5059'; ctx.fillRect(X(all[0] - pc.p / 2) - 4, yEl - 8, (all[15] - all[0] + pc.p) * lay.s + 8, 8);
+  const baseY = lay.topPad + lay.hb, barMax = lay.hb - 14;
+  for (let i = 0; i < 16; i++) {
+    const act = i >= ACT0 && i <= ACT1, j = i - ACT0, xl = X(all[i]) - ePx / 2;
+    let fill = '#8e98a3';
+    if (act) {
+      const age = tSim - tau[j];
+      fill = age >= 0 && age < 0.22 ? '#ffd1e4' : COL.A;
+      const bh = tauMax > 1e-6 ? tau[j] / tauMax * barMax : 0;
+      ctx.fillStyle = age >= 0 ? COL.A : 'rgba(219,39,119,0.18)';
+      ctx.fillRect(xl, baseY - bh - 2, ePx, bh + 2);
+      ctx.strokeStyle = COL.A; ctx.lineWidth = 1; ctx.strokeRect(xl + 0.5, baseY - bh - 1.5, ePx - 1, bh + 1);
+      if (age >= 0 && age < 0.22) { ctx.save(); ctx.shadowColor = COL.A; ctx.shadowBlur = 14; ctx.fillStyle = '#ffd1e4'; ctx.fillRect(xl, yEl, ePx, lay.probeH); ctx.restore(); }
+    }
+    ctx.fillStyle = fill; ctx.fillRect(xl, yEl, ePx, lay.probeH);
+  }
+  line([X(all[0]) - ePx, baseY], [X(all[15]) + ePx, baseY], '#cfc8bd', 1);
+  if (tauMax > 1e-6) text(X(all[15]) + ePx + 6, baseY - barMax, `${Math.round(tauMax * 1000)} ns`, COL.A, { fs: FS - 2, weight: 700 });
+  else text(X(all[15]) + ePx + 6, baseY - 8, 'all fire together', COL.A, { fs: FS - 2, weight: 700 });
+
+  // wavelets and envelope, clipped to the steel
+  ctx.save(); ctx.beginPath(); ctx.rect(lay.med.x, lay.med.y, lay.med.w, lay.med.h); ctx.clip();
+  for (let j = 0; j < xs.length; j++) {
+    const age = tSim - tau[j]; if (age <= 0) continue;
+    for (let c = 0; c < 2; c++) {
+      const r = (V * age - c * LAM) * lay.s; if (r <= 0) continue;
+      ctx.beginPath(); ctx.arc(X(xs[j]), lay.yTop, r, 0, Math.PI);
+      ctx.strokeStyle = `rgba(255,255,255,${c ? 0.22 : 0.5})`; ctx.lineWidth = 1.2; ctx.stroke();
+    }
+  }
+  const sEnv = m + V * tSim, dA = sEnv - xs[0] * st, dB = sEnv - xs[7] * st;
+  if (dA > 0 && dB > 0) {
+    const pA = [X(xs[0] + st * dA), Z(ct * dA)], pB = [X(xs[7] + st * dB), Z(ct * dB)];
+    ctx.save(); ctx.shadowColor = COL.A; ctx.shadowBlur = 12; line(pA, pB, '#fff', 3.5); ctx.restore();
+  }
+  // beam axis and angle
+  const Lb = Math.min(lay.depth * 0.85, 30), o = [X(0), lay.yTop];
+  const tip = [X(Math.sin(th) * Lb), Z(Math.cos(th) * Lb)];
+  line(o, tip, 'rgba(255,255,255,0.8)', 1.5, [6, 5]);
+  line(o, [o[0], Z(Lb * 0.55)], 'rgba(255,255,255,0.35)', 1, [2, 4]);
+  if (Math.abs(thetaDeg) >= 2) {
+    const rr = Math.min(60, lay.depth * lay.s * 0.3);
+    ctx.beginPath(); ctx.arc(o[0], o[1], rr, Math.PI / 2 - th, Math.PI / 2, th < 0 ? true : false);
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+  pill(tip[0], tip[1] - 2, `θ = ${thetaDeg}°`, COL.A, { fs: FS - 1 });
+  const li = lobeInfo();
+  if (li.g != null) {
+    const g = li.g * Math.PI / 180, gt = [X(Math.sin(g) * Lb * 0.8), Z(Math.cos(g) * Lb * 0.8)];
+    line(o, gt, '#ff8a80', 2, [5, 4]);
+    pill(gt[0], gt[1], `grating lobe ${Math.round(li.g)}°`, '#ff5a4f', { fs: FS - 1.5, bg: 'rgba(40,10,12,0.85)', fg: '#ffb4ad' });
+  }
+  ctx.restore();
+  text(8, CH - 12, CW < 520 ? `Steel · 5 MHz · λ = ${LAM.toFixed(2)} mm · color = beam strength` : `Steel, 5 MHz L-wave, λ = ${LAM.toFixed(2)} mm. Color = beam strength. White arcs = wavelets.`, 'rgba(255,255,255,0.7)', { fs: FS - 2.5, weight: 500 });
+}
+
+/* ---------- step content ---------- */
+const STEPS = [
+  { keys: ['e'], title: 'Element width (e)', html: `
+    <p>The probe face holds 16 rectangular piezo elements side by side. The direction of that row is the <b>active axis</b>. It is the direction the beam can be steered.</p>
+    <p>The short side of one element, measured along the row, is the <b class="ce">element width, e</b>.</p>
+    <div class="key">When a data sheet or instructor says <i>“element size”</i> in PAUT, they almost always mean <b class="ce">e</b>. Typical: 0.3 to 1.0 mm.</div>` },
+  { keys: ['g', 'p'], title: 'Gap (g) and pitch (p)', html: `
+    <p>Elements do not touch. The thin space between two neighbors is the <b class="cg">gap, g</b> (also called the kerf).</p>
+    <p><b class="cp">Pitch, p</b> is the repeat distance: one element plus one gap. It is the same as center to center.</p>
+    <div class="formula"><span class="cp">p</span> = <span class="ce">e</span> + <span class="cg">g</span></div>
+    <div class="key">Example: e 0.5 mm + g 0.1 mm = p 0.6 mm. Data sheets usually list <b class="cp">pitch</b>. Don’t read it as e.</div>` },
+  { keys: ['W'], title: 'Element height (W): elevation or passive aperture', html: `
+    <p>The long side of each element runs across the row. That is the <b class="cW">element height, W</b>. It is also called the <b>elevation</b> or the <b>passive aperture</b>.</p>
+    <p>Every element is the full W long, so across the row the probe acts like one ordinary transducer. The beam is <b>not steered</b> in this plane. It only spreads, or is focused by a curved lens or wedge.</p>
+    <div class="key"><b class="cA">Active plane</b>: steered and focused by time delays.<br><b class="cW">Passive plane</b>: fixed, set by W and the lens.</div>` },
+  { keys: ['t'], title: 'Element thickness (t)', html: `
+    <p>Turn the probe on its side. <b class="ct">Thickness, t</b> runs from the front face (toward the part) to the back face (bonded to the backing).</p>
+    <p>An element rings when its thickness is half a wavelength in the piezo material. So thickness sets the frequency: <b>thinner element = higher MHz</b>.</p>
+    <div class="ctl"><label for="tsl">Try it: element thickness</label>
+      <input type="range" id="tsl" min="0.2" max="1.0" step="0.05" value="0.4">
+      <div class="val"><span class="ct" id="tval">t = 0.40 mm</span> → about <span id="fval">5.0</span> MHz</div>
+      <div class="small" style="color:var(--ink-faded);margin-top:2px">f ≈ v ÷ 2t, with v ≈ 4,000 m/s in PZT</div></div>
+    <div class="key">You rarely see t on a data sheet. It is built into the frequency rating.</div>` },
+  { keys: ['D', 'A'], title: 'Diameter (D) vs active aperture (A)', html: `
+    <p><b class="cD">Diameter, D</b> only describes a <b>round</b> crystal, like a conventional single-element probe. A PAUT element is a rectangle, so it has no diameter.</p>
+    <p>In PAUT, the group of elements fired together acts as one large transducer. Its size along the row is the <b class="cA">active aperture</b>:</p>
+    <div class="formula"><span class="cA">A</span> = n × <span class="cp">p</span></div>
+    <p class="small">n = number of active elements. Example: 8 × 0.6 mm = 4.8 mm.</p>
+    <div class="key">Where a beam formula uses D, use <b class="cA">A</b> in the active plane and <b class="cW">W</b> in the passive plane.<br>Near field: N = D²f ÷ 4v → N = <b class="cA">A</b>²f ÷ 4v</div>` },
+  { keys: ['A', 'e', 'p'], title: 'Active aperture and beam steering', html: `
+    <p>Fire 8 elements with tiny time delays, called the <b>delay law</b>. Each element sends out a small circular wavelet. Together they form one flat wavefront that travels at the steering angle.</p>
+    <div class="ctl"><label for="asl">Steering angle θ: <span class="val cA" id="aval">30°</span></label>
+      <input type="range" id="asl" min="-60" max="60" step="1" value="30">
+      <div class="seg"><button id="pfine">Fine pitch 0.6 mm</button><button id="pcoarse">Coarse pitch 1.0 mm</button></div>
+      <ul class="readout" id="ro"></ul></div>
+    <div class="key">Narrow <b class="ce">e</b>: each element spreads sound wide, so the group can steer farther. If <b class="cp">p</b> is bigger than about λ ÷ (1 + sin θ), you get <b>grating lobes</b>: extra, unwanted beams.</div>` },
+  { keys: ['e', 'g', 'p', 'W', 't', 'D', 'A'], title: 'Summary', html: `
+    <p>Different measurements, different jobs. When someone says “element size”, ask which one they mean. In PAUT it is usually <b class="ce">e</b>.</p>
+    <div class="key"><b class="ce">e</b>, <b class="cg">g</b>, <b class="cp">p</b>, <b class="cA">A</b> live on the active axis. <b class="cW">W</b> is the passive axis. <b class="ct">t</b> is front to back. <b class="cD">D</b> belongs to round, conventional crystals only.</div>
+    <p class="small">The full table is below the diagram.</p>` },
+];
+const ORDER = ['e', 'g', 'p', 'W', 't', 'D', 'A'];
+
+let step = 0, maxSeen = 0;
+const $ = id => document.getElementById(id);
+function renderSide() {
+  const st = STEPS[step];
+  $('stepnum').textContent = `Step ${step + 1} of ${STEPS.length}`;
+  $('title').textContent = `${step + 1}. ${st.title}`;
+  $('body').innerHTML = st.html;
+  const seen = new Set(); STEPS.slice(0, step + 1).forEach(s => s.keys.forEach(k => seen.add(k)));
+  $('legend').innerHTML = ORDER.map(k => `<span class="chip ${st.keys.includes(k) ? 'now' : seen.has(k) ? 'seen' : ''}" style="${st.keys.includes(k) ? 'color:' + COL[k] : ''}"><i style="background:${COL[k]}">${k}</i>${NAMES[k]}</span>`).join('');
+  $('back').disabled = step === 0;
+  $('next').disabled = step === STEPS.length - 1;
+  $('next').textContent = step === STEPS.length - 2 ? 'Summary →' : 'Next →';
+  $('dots').innerHTML = STEPS.map((_, i) => `<button aria-label="Step ${i + 1}" class="${i === step ? 'on' : i <= maxSeen ? 'seen' : ''}" data-i="${i}">${i + 1}</button>`).join('');
+  $('summary').hidden = step !== STEPS.length - 1;
+  if (step === 3) {
+    const sl = $('tsl'); sl.value = tmm;
+    const upd = () => { tmm = +sl.value; $('tval').textContent = `t = ${tmm.toFixed(2)} mm`; $('fval').textContent = (2 / tmm).toFixed(1); };
+    sl.addEventListener('input', upd); upd();
+  }
+  if (step === 5) {
+    const sl = $('asl'); sl.value = thetaDeg;
+    sl.addEventListener('input', () => { thetaDeg = +sl.value; heatDirty = true; stepT0 = performance.now(); updRO(); });
+    $('pfine').onclick = () => { pitchKey = 'fine'; heatDirty = true; updRO(); };
+    $('pcoarse').onclick = () => { pitchKey = 'coarse'; heatDirty = true; updRO(); };
+    updRO();
+  }
+}
+function updRO() {
+  const pc = PITCHES[pitchKey], s = Math.abs(Math.sin(thetaDeg * Math.PI / 180)), li = lobeInfo();
+  $('aval').textContent = `${thetaDeg > 0 ? '+' : ''}${thetaDeg}°`;
+  $('pfine').classList.toggle('on', pitchKey === 'fine'); $('pcoarse').classList.toggle('on', pitchKey === 'coarse');
+  const dt = pc.p * s / V * 1000, spread = Math.abs(sinc(Math.PI * pc.e * s / LAM)) * 100;
+  const free = li.freeTo >= 90 ? 'any angle' : `±${Math.floor(li.freeTo)}°`;
+  $('ro').innerHTML = `
+    <li><span>Element width <b class="ce">e</b> / pitch <b class="cp">p</b></span><span>${pc.e} / ${pc.p} mm</span></li>
+    <li><span>Active aperture <b class="cA">A</b> = 8 × p</span><span>${(8 * pc.p).toFixed(1)} mm</span></li>
+    <li><span>Delay step between elements</span><span>${Math.round(dt)} ns</span></li>
+    <li><span>Element output at this angle</span><span class="${spread < 60 ? 'warn' : 'ok'}">${Math.round(spread)}%</span></li>
+    <li><span>Grating lobe</span><span class="${li.g == null ? 'ok' : 'warn'}">${li.g == null ? 'none ✓' : '⚠ at ' + Math.round(li.g) + '°'}</span></li>
+    <li><span>Lobe-free steering</span><span>${free}</span></li>`;
+}
+function go(i) {
+  i = Math.max(0, Math.min(STEPS.length - 1, i));
+  if (i === step && cam) return;
+  const prev = step; step = i; maxSeen = Math.max(maxSeen, step);
+  stepT0 = performance.now();
+  if (step !== 5) {
+    camFrom = cam ? { ...cam } : camFor(6);
+    camTo = camFor(step); camT0 = performance.now();
+    if (prev === 5) CAM_DUR = 900; else CAM_DUR = 1100;
+  } else heatDirty = true;
+  renderSide();
+  if (step === STEPS.length - 1) setTimeout(() => $('summary').scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'nearest' }), 300);
+}
+
+$('back').onclick = () => go(step - 1);
+$('next').onclick = () => go(step + 1);
+$('dots').onclick = e => { const b = e.target.closest('button'); if (b) go(+b.dataset.i); };
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === 'ArrowRight') go(step + 1);
+  if (e.key === 'ArrowLeft') go(step - 1);
+});
+window.addEventListener('resize', resize);
+
+function frame(now) {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.clearRect(0, 0, CW, CH);
+  if (step === 5) draw2D(now);
+  else {
+    ctx.fillStyle = '#fbfaf8'; ctx.fillRect(0, 0, CW, CH);
+    updateCam(now); draw3D(now, step);
+  }
+  requestAnimationFrame(frame);
+}
+
+// start on the full probe, then glide into step 1
+resize();
+cam = camFor(6); camFrom = { ...cam }; camTo = { ...cam };
+renderSide();
+camT0 = performance.now() + 500; camFrom = { ...cam }; camTo = camFor(0);
+stepT0 = performance.now();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
