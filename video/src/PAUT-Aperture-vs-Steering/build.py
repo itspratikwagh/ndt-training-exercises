@@ -48,12 +48,13 @@ def main():
     ap.add_argument("--final", action="store_true", help="1080p30 instead of a quick preview")
     ap.add_argument("--only", nargs="*", help="scene class names to re-render")
     ap.add_argument("--frames", action="store_true", help="save one still per scene")
+    ap.add_argument("--join-only", action="store_true", help="skip rendering; just re-join existing scene renders")
     a = ap.parse_args()
 
     record_narration()
     from scenes import SCENES
     q, fps, folder = ("-qh", "30", "1080p30") if a.final else ("-ql", "15", "480p15")
-    todo = a.only or SCENES
+    todo = [] if a.join_only else (a.only or SCENES)
     for sc in todo:
         subprocess.run([sys.executable, "-m", "manim", q, "--fps", fps, "--media_dir", str(MEDIA),
                         "--disable_caching", "--progress_bar", "none", str(HERE / "scenes.py"), sc], check=True)
@@ -62,10 +63,21 @@ def main():
     missing = [v for v in vids if not v.exists()]
     if missing:
         sys.exit(f"missing renders: {missing}")
-    lst = MEDIA / f"concat_{folder}.txt"
-    lst.write_text("".join(f"file '{v}'\n" for v in vids))
     out = ROOT / "video" / f"{NAME}.mp4" if a.final else MEDIA / "preview.mp4"
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lst),
+    # Join with the concat FILTER, padding each scene's audio with silence to that scene's
+    # video length. (Manim ends a scene's audio track after its last line, so joining with the
+    # concat demuxer packs the clips back to back and the narration drifts ahead of the picture.)
+    def vdur(v):
+        return float(subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                                              "stream=duration", "-of", "csv=p=0", str(v)]).decode().strip())
+    ins, parts = [], []
+    for i, v in enumerate(vids):
+        ins += ["-i", str(v)]
+        d = vdur(v)
+        parts.append(f"[{i}:v]setpts=PTS-STARTPTS[v{i}];"
+                     f"[{i}:a]aresample=48000,aformat=channel_layouts=mono,apad,atrim=0:{d:.6f},asetpts=PTS-STARTPTS[a{i}];")
+    graph = "".join(parts) + "".join(f"[v{i}][a{i}]" for i in range(len(vids))) + f"concat=n={len(vids)}:v=1:a=1[v][a]"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *ins, "-filter_complex", graph, "-map", "[v]", "-map", "[a]",
                     "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", "-preset", "slow",
                     "-r", fps, "-c:a", "aac", "-b:a", "128k", "-ac", "1", "-movflags", "+faststart", str(out)],
                    check=True)
