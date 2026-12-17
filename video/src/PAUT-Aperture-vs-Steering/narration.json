@@ -1,0 +1,18 @@
+[
+  {"id": "s1_hook",   "scene": "S1Hook",       "text": "More elements, more steering? Let's check."},
+  {"id": "s2_one",    "scene": "S2OneElement", "text": "One element, firing alone, spreads its sound in a wide fan."},
+  {"id": "s3_fire",   "scene": "S3Delays",     "text": "To steer, fire sixteen elements one after another, with tiny delays."},
+  {"id": "s3_tilt",   "scene": "S3Delays",     "text": "The wavelets add up into one beam, tilted toward the side that fires last."},
+  {"id": "s4_sweep",  "scene": "S4Limit",      "text": "Now overlay one element's fan, and sweep the beam."},
+  {"id": "s4_fade",   "scene": "S4Limit",      "text": "Near the edge of the fan, the beam fades away."},
+  {"id": "s4_key",    "scene": "S4Limit",      "text": "You can only steer within each element's fan."},
+  {"id": "s5_64",     "scene": "S5SixtyFour",  "text": "Now fire all sixty-four elements, focused into a tight beam. Same pitch, same element size, four times the aperture."},
+  {"id": "s5_same",   "scene": "S5SixtyFour",  "text": "Sweep again. It fades at the same angles."},
+  {"id": "s5_key",    "scene": "S5SixtyFour",  "text": "Same elements, same steering limit."},
+  {"id": "s6_what",   "scene": "S6Focusing",   "text": "So what does the bigger aperture buy you? Focusing."},
+  {"id": "s6_spot",   "scene": "S6Focusing",   "text": "Sixty-four elements make a tighter spot, and still focus deep down, where sixteen cannot."},
+  {"id": "s6_key",    "scene": "S6Focusing",   "text": "Better focusing, not more steering."},
+  {"id": "s7_elem",   "scene": "S7Controls",   "text": "What really controls steering? The elements. A smaller element spreads a wider fan."},
+  {"id": "s7_pitch",  "scene": "S7Controls",   "text": "And keep the pitch under half a wavelength, or ghost beams called grating lobes appear."},
+  {"id": "s8_sum",    "scene": "S8Summary",    "text": "Steering: element size and pitch. Focusing: aperture size. Same pitch, same steering."}
+]
