@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PAUT Near Field Length: Solving for N.F.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #faf7f2;
+    --paper-deep: #f1ece2;
+    --ink: #1a1a1a;
+    --ink-soft: #4a4a47;
+    --ink-faded: #8a8a85;
+    --rule: #d9d2c4;
+    --amber: #b54515;
+    --amber-soft: #e8a87c;
+    --amber-tint: #fdf2e6;
+    --good: #2f6b3a;
+    --good-tint: #eaf3ea;
+    --bad: #9b2c2c;
+    --bad-tint: #f8e9e7;
+    --shadow: 0 1px 0 rgba(0,0,0,0.04), 0 8px 24px -12px rgba(60,40,20,0.12);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Manrope', -apple-system, sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    line-height: 1.55;
+    min-height: 100vh;
+    background-image:
+      radial-gradient(ellipse at top left, rgba(181, 69, 21, 0.04), transparent 50%),
+      radial-gradient(ellipse at bottom right, rgba(181, 69, 21, 0.03), transparent 50%);
+  }
+  .container { max-width: 1000px; margin: 0 auto; padding: 56px 32px 80px; }
+
+  header {
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 32px;
+    margin-bottom: 32px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 32px;
+    align-items: end;
+  }
+  .header-text .eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--amber);
+    margin-bottom: 12px;
+    font-weight: 500;
+  }
+  h1 {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: clamp(32px, 5vw, 48px);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    font-variation-settings: 'opsz' 144;
+    margin-bottom: 14px;
+  }
+  h1 em { font-style: italic; color: var(--amber); font-weight: 500; }
+  .header-text p { font-size: 15px; color: var(--ink-soft); max-width: 580px; }
+
+  .formula-card {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 18px 24px;
+    border-radius: 2px;
+    box-shadow: var(--shadow);
+    min-width: 260px;
+    position: relative;
+  }
+  .formula-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 1px solid rgba(232, 168, 124, 0.2);
+    border-radius: 2px;
+    pointer-events: none;
+    margin: 4px;
+  }
+  .formula-card .label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--amber-soft);
+    margin-bottom: 14px;
+  }
+  .formula-card .formula-render {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'Fraunces', serif;
+    font-size: 20px;
+    color: var(--paper);
+  }
+  .formula-card .frac .num { border-color: var(--amber-soft); }
+  .formula-card .aperture {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(232, 168, 124, 0.25);
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: 18px;
+    text-align: center;
+  }
+
+  /* Legend of symbols */
+  .legend {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 10px 24px;
+    background: white;
+    border: 1px solid var(--rule);
+    padding: 18px 22px;
+    margin-bottom: 20px;
+    font-size: 14px;
+    color: var(--ink-soft);
+  }
+  .legend b {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: 17px;
+    color: var(--amber);
+    margin-right: 6px;
+  }
+
+  /* Probe diagram */
+  .diagram {
+    background: white;
+    border: 1px solid var(--rule);
+    padding: 18px 22px 10px;
+    margin-bottom: 36px;
+  }
+  .diagram .cap {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-faded);
+    margin-bottom: 8px;
+  }
+  .diagram svg { width: 100%; height: auto; display: block; }
+
+  .problem {
+    background: white;
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--ink);
+    padding: 26px 28px;
+    position: relative;
+    margin-bottom: 20px;
+    transition: border-left-color 0.25s ease, box-shadow 0.25s ease;
+  }
+  .problem.revealed {
+    border-left-color: var(--amber);
+    box-shadow: var(--shadow);
+  }
+  .problem-num {
+    position: absolute;
+    top: 18px;
+    right: 22px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-faded);
+    letter-spacing: 0.08em;
+  }
+  .probe-tag {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    padding: 3px 9px;
+    border: 1px solid var(--ink);
+    margin-bottom: 12px;
+  }
+  .scenario {
+    font-family: 'Fraunces', serif;
+    font-size: 19px;
+    line-height: 1.5;
+    color: var(--ink);
+    margin-bottom: 18px;
+    padding-right: 60px;
+    max-width: 780px;
+  }
+  .scenario .val { color: var(--amber); font-style: italic; font-weight: 600; }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .try {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: 17px;
+    color: var(--ink-soft);
+  }
+  .try input {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    width: 110px;
+    padding: 8px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .try input:focus { outline: none; border-color: var(--amber); }
+  .btn {
+    font-family: 'Manrope', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 10px 18px;
+    background: transparent;
+    border: 1px solid var(--ink);
+    color: var(--ink);
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+  .btn:hover { background: var(--ink); color: var(--paper); }
+  .problem.revealed .reveal-btn { background: var(--amber); border-color: var(--amber); color: white; }
+  .feedback {
+    font-size: 13.5px;
+    padding: 7px 12px;
+    display: none;
+  }
+  .feedback.good { display: inline-block; background: var(--good-tint); color: var(--good); }
+  .feedback.bad  { display: inline-block; background: var(--bad-tint);  color: var(--bad); }
+
+  .solution {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.5s cubic-bezier(0.4,0,0.2,1), margin 0.4s ease;
+    margin-top: 0;
+  }
+  .problem.revealed .solution { max-height: 2400px; margin-top: 24px; }
+
+  .step {
+    border-top: 1px dashed var(--rule);
+    padding: 22px 0 20px;
+    display: grid;
+    grid-template-columns: 130px 1fr;
+    gap: 28px;
+    align-items: start;
+  }
+  .step:first-child { border-top: none; padding-top: 6px; }
+  .step-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    color: var(--amber);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-weight: 600;
+    line-height: 1.4;
+    padding-top: 6px;
+  }
+  .step-label .step-num {
+    display: block;
+    color: var(--ink-faded);
+    font-weight: 500;
+    margin-bottom: 4px;
+    font-size: 9.5px;
+    letter-spacing: 0.15em;
+  }
+  .step-body {
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+    color: var(--ink);
+    line-height: 1.6;
+  }
+
+  .var-list {
+    display: inline-grid;
+    grid-template-columns: auto auto auto;
+    gap: 8px 14px;
+    font-family: 'Fraunces', serif;
+    font-size: 19px;
+  }
+  .var-list .var-name { text-align: right; color: var(--ink-soft); font-style: italic; }
+  .var-list .eq { color: var(--ink-faded); }
+  .var-list .var-val { font-weight: 600; color: var(--ink); }
+  .var-list .var-val .ctx {
+    color: var(--ink-faded);
+    font-style: italic;
+    font-weight: 500;
+    font-size: 0.85em;
+    margin-left: 6px;
+  }
+  .var-list .var-val.unknown { color: var(--amber); font-style: italic; font-weight: 600; }
+
+  .frac {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    vertical-align: middle;
+    margin: 0 4px;
+  }
+  .frac .num, .frac .den {
+    padding: 3px 14px;
+    min-width: 80px;
+    text-align: center;
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+  .frac .num { border-bottom: 1.5px solid currentColor; }
+  .frac .new { color: var(--amber); font-weight: 600; font-style: normal; }
+
+  .equation {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    flex-wrap: wrap;
+  }
+  .equation .eq-sign {
+    font-size: 24px;
+    color: var(--ink-soft);
+    margin: 0 6px;
+  }
+  .equation .lhs { font-style: italic; }
+  .equation .new { color: var(--amber); font-weight: 600; }
+
+  .final-answer {
+    background: var(--amber);
+    color: white;
+    display: inline-block;
+    padding: 8px 16px;
+    margin-top: 10px;
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+
+  .calc-note {
+    margin-top: 16px;
+    padding: 10px 14px;
+    background: var(--amber-tint);
+    border-left: 2px solid var(--amber);
+    font-family: 'Manrope', sans-serif;
+    font-size: 13px;
+    color: var(--ink-soft);
+    max-width: 560px;
+    line-height: 1.55;
+  }
+  .calc-note .calc-note-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+    font-size: 9.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--amber);
+    margin-right: 10px;
+  }
+  .calc-note b { color: var(--ink); font-weight: 700; }
+
+  footer {
+    margin-top: 56px;
+    padding-top: 24px;
+    border-top: 1px solid var(--rule);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-faded);
+    letter-spacing: 0.05em;
+  }
+
+  @media (max-width: 760px) {
+    header { grid-template-columns: 1fr; }
+    .container { padding: 32px 18px 60px; }
+    .step { grid-template-columns: 1fr; gap: 10px; }
+    .step-label { padding-top: 0; }
+    .scenario { padding-right: 0; font-size: 17px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="header-text">
+      <div class="eyebrow">Phased Array UT · Near Field · Set 01</div>
+      <h1>Near Field Length of a <em>PAUT Probe</em></h1>
+      <p>Find the active aperture, then the near field length (N.F.) of the phased array probe. All dimensions are in inches, frequency in MHz and velocity in in/µs. Round the final answer to three decimal places. Type your answer and press "Check", or click "Reveal solution" to walk through each step.</p>
+    </div>
+    <div class="formula-card">
+      <div class="label">PAUT Near Field</div>
+      <div class="formula-render">
+        <span>N.F.</span>
+        <span>=</span>
+        <span class="frac">
+          <span class="num">A × H × f</span>
+          <span class="den">4 × V</span>
+        </span>
+      </div>
+      <div class="aperture">A = n × p</div>
+    </div>
+  </header>
+
+  <div class="legend">
+    <div><b>A</b>Active aperture</div>
+    <div><b>H</b>Passive aperture (element height)</div>
+    <div><b>f</b>Frequency (MHz)</div>
+    <div><b>V</b>Velocity (in/µs)</div>
+    <div><b>n</b>Number of active elements</div>
+    <div><b>p</b>Element pitch</div>
+  </div>
+
+  <div class="diagram">
+    <div class="cap">Linear array, seen from the face</div>
+    <svg viewBox="0 0 900 190" role="img" aria-label="Linear array probe face showing pitch p, active aperture A across the firing elements, and passive aperture H as the element height">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#b54515"/>
+        </marker>
+      </defs>
+      <!-- probe housing -->
+      <rect x="90" y="40" width="680" height="90" fill="#f1ece2" stroke="#1a1a1a" stroke-width="1.5"/>
+      <!-- elements -->
+      <g id="elems"></g>
+      <!-- A dimension -->
+      <line x1="230" y1="22" x2="550" y2="22" stroke="#b54515" stroke-width="1.5" marker-start="url(#arr)" marker-end="url(#arr)"/>
+      <text x="390" y="16" text-anchor="middle" font-family="Fraunces, serif" font-style="italic" font-size="17" fill="#b54515">A = n × p  (active elements firing)</text>
+      <!-- H dimension -->
+      <line x1="800" y1="48" x2="800" y2="122" stroke="#b54515" stroke-width="1.5" marker-start="url(#arr)" marker-end="url(#arr)"/>
+      <text x="812" y="90" font-family="Fraunces, serif" font-style="italic" font-size="17" fill="#b54515">H</text>
+      <!-- pitch dimension -->
+      <line x1="110" y1="150" x2="150" y2="150" stroke="#4a4a47" stroke-width="1.2" marker-start="url(#arr)" marker-end="url(#arr)"/>
+      <text x="130" y="172" text-anchor="middle" font-family="Fraunces, serif" font-style="italic" font-size="16" fill="#4a4a47">p</text>
+      <text x="560" y="172" font-family="Manrope, sans-serif" font-size="12" fill="#8a8a85">Shaded elements = the group firing together (the aperture)</text>
+    </svg>
+  </div>
+
+  <div id="problem-grid"></div>
+
+  <footer>
+    AATA · Advanced UT: Phased Array · Near Field Length of a PAUT Probe
+  </footer>
+
+</div>
+
+<script>
+  // ============ PROBE DIAGRAM ============
+  (function drawElements() {
+    const g = document.getElementById('elems');
+    const x0 = 110, pitch = 40, w = 34, count = 16;
+    let html = '';
+    for (let i = 0; i < count; i++) {
+      const x = x0 + i * pitch;
+      const active = i >= 3 && i < 11;
+      html += `<rect x="${x}" y="48" width="${w}" height="74" fill="${active ? '#e8a87c' : '#ffffff'}" stroke="#1a1a1a" stroke-width="1"/>`;
+    }
+    g.innerHTML = html;
+  })();
+
+  // ============ PROBLEM DATA ============
+  // probe: label; total: elements in the probe; n: active elements used;
+  // p: pitch (in); H: passive aperture (in); f: MHz; V: in/us; medium: text
+  const problems = [
+    { probe: '5L16', total: 16, n: 16, p: 0.039, H: 0.039, f: 5,    V: 0.127, medium: 'steel' },
+    { probe: '5L64', total: 64, n: 16, p: 0.024, H: 0.394, f: 5,    V: 0.127, medium: 'steel' },
+    { probe: '2.25L16', total: 16, n: 16, p: 0.047, H: 0.472, f: 2.25, V: 0.127, medium: 'steel' },
+    { probe: '10L32', total: 32, n: 32, p: 0.012, H: 0.276, f: 10,   V: 0.232, medium: 'steel (longitudinal, 0° scan)' },
+    { probe: '5L32', total: 32, n: 32, p: 0.039, H: 0.394, f: 5,    V: 0.249, medium: 'aluminum (longitudinal, 0° scan)' },
+    { probe: '3.5L16', total: 16, n: 8,  p: 0.039, H: 0.394, f: 3.5,  V: 0.127, medium: 'steel' }
+  ];
+
+  // ============ HELPERS ============
+  const r = (x, d) => Number(x.toFixed(d));           // round, drop trailing zeros
+  const s = x => String(x);
+  const fix3 = x => x.toFixed(3);
+  const trunc5 = x => (Math.floor(x * 100000) / 100000).toFixed(5);
+
+  function solve(p) {
+    const A = r(p.n * p.p, 4);                 // aperture as written down
+    const top = r(A * p.H * p.f, 5);
+    const bottom = r(4 * p.V, 4);
+    const nf = top / bottom;
+    return { A, top, bottom, nf, nfRound: fix3(nf) };
+  }
+
+  // ============ TEMPLATE ============
+  function buildCard(p, idx, total) {
+    const S = solve(p);
+    const num = String(idx + 1).padStart(2, '0');
+    const tot = String(total).padStart(2, '0');
+
+    const partial = p.n < p.total;
+    const firingText = partial
+      ? `The instrument fires a group of <span class="val">n = ${p.n}</span> of the ${p.total} elements at a time.`
+      : `All <span class="val">n = ${p.n}</span> elements fire together.`;
+
+    const nNote = partial
+      ? `<div class="calc-note"><span class="calc-note-tag">Watch out</span>Use the number of elements that <b>fire together</b> (${p.n}), not the total number of elements in the probe (${p.total}). The aperture is only the part of the probe that is active.</div>`
+      : '';
+
+    return `
+      <div class="problem" data-index="${idx}" data-answer="${S.nf}">
+        <div class="problem-num">${num} / ${tot}</div>
+        <div class="probe-tag">${p.probe}</div>
+        <div class="scenario">A <span class="val">${p.probe}</span> linear array probe has a pitch of <span class="val">p = ${s(p.p)}"</span> and a passive aperture of <span class="val">H = ${s(p.H)}"</span>. It runs at <span class="val">f = ${s(p.f)} MHz</span> into ${p.medium}, where <span class="val">V = ${s(p.V)} in/µs</span>. ${firingText} What is the near field length?</div>
+
+        <div class="controls">
+          <label class="try">N.F. = <input type="text" inputmode="decimal" placeholder="inches" aria-label="Your answer in inches"> "</label>
+          <button class="btn check-btn">Check</button>
+          <button class="btn reveal-btn">Reveal solution</button>
+          <span class="feedback" role="status"></span>
+        </div>
+
+        <div class="solution">
+
+          <div class="step">
+            <div class="step-label"><span class="step-num">Step 01</span>Identify variables</div>
+            <div class="step-body">
+              <div class="var-list">
+                <span class="var-name">n</span><span class="eq">=</span><span class="var-val">${p.n}<span class="ctx">(active elements)</span></span>
+                <span class="var-name">p</span><span class="eq">=</span><span class="var-val">${s(p.p)}"<span class="ctx">(pitch)</span></span>
+                <span class="var-name">H</span><span class="eq">=</span><span class="var-val">${s(p.H)}"<span class="ctx">(passive aperture)</span></span>
+                <span class="var-name">f</span><span class="eq">=</span><span class="var-val">${s(p.f)} MHz<span class="ctx">(frequency)</span></span>
+                <span class="var-name">V</span><span class="eq">=</span><span class="var-val">${s(p.V)} in/µs<span class="ctx">(velocity in ${p.medium.split(' (')[0]})</span></span>
+                <span class="var-name">A</span><span class="eq">=</span><span class="var-val unknown">?</span>
+                <span class="var-name">N.F.</span><span class="eq">=</span><span class="var-val unknown">?</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="step">
+            <div class="step-label"><span class="step-num">Step 02</span>Active aperture</div>
+            <div class="step-body">
+              <div class="equation">
+                <span class="lhs">A</span><span class="eq-sign">=</span><span>n × p</span>
+                <span class="eq-sign">=</span><span class="new">${p.n} × ${s(p.p)}</span>
+                <span class="eq-sign">=</span><span class="new">${s(S.A)}"</span>
+              </div>
+              ${nNote}
+            </div>
+          </div>
+
+          <div class="step">
+            <div class="step-label"><span class="step-num">Step 03</span>Write the formula</div>
+            <div class="step-body">
+              <div class="equation">
+                <span class="lhs">N.F.</span>
+                <span class="eq-sign">=</span>
+                <span class="frac"><span class="num">A × H × f</span><span class="den">4 × V</span></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="step">
+            <div class="step-label"><span class="step-num">Step 04</span>Substitute values</div>
+            <div class="step-body">
+              <div class="equation">
+                <span class="lhs">N.F.</span>
+                <span class="eq-sign">=</span>
+                <span class="frac"><span class="num new">${s(S.A)} × ${s(p.H)} × ${s(p.f)}</span><span class="den new">4 × ${s(p.V)}</span></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="step">
+            <div class="step-label"><span class="step-num">Step 05</span>Multiply top and bottom</div>
+            <div class="step-body">
+              <div class="equation">
+                <span class="lhs">N.F.</span>
+                <span class="eq-sign">=</span>
+                <span class="frac"><span class="num new">${s(S.top)}</span><span class="den new">${s(S.bottom)}</span></span>
+              </div>
+              <div class="calc-note">
+                <span class="calc-note-tag">Units</span>
+                in × in × MHz on top, in/µs on the bottom. MHz × µs = 1, so the answer comes out in <b>inches</b>. Keep every length in inches and the velocity in in/µs.
+              </div>
+            </div>
+          </div>
+
+          <div class="step">
+            <div class="step-label"><span class="step-num">Step 06</span>Divide</div>
+            <div class="step-body">
+              <div>N.F. = ${s(S.top)} ÷ ${s(S.bottom)} = ${trunc5(S.nf)}…</div>
+              <div class="final-answer">N.F. ≈ ${S.nfRound}"</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    `;
+  }
+
+  // ============ RENDER ============
+  document.getElementById('problem-grid').innerHTML =
+    problems.map((p, i) => buildCard(p, i, problems.length)).join('');
+
+  // ============ WIRE UP ============
+  function setupProblem(card) {
+    const revealBtn = card.querySelector('.reveal-btn');
+    const checkBtn = card.querySelector('.check-btn');
+    const input = card.querySelector('input');
+    const fb = card.querySelector('.feedback');
+    const answer = Number(card.dataset.answer);
+
+    revealBtn.addEventListener('click', () => {
+      const isRevealed = card.classList.toggle('revealed');
+      revealBtn.textContent = isRevealed ? 'Hide solution' : 'Reveal solution';
+    });
+
+    function check() {
+      const raw = input.value.trim().replace(/["”″]|in(ches)?/gi, '').replace(',', '.');
+      const val = parseFloat(raw);
+      fb.className = 'feedback';
+      if (raw === '' || isNaN(val)) {
+        fb.textContent = 'Enter a number in inches.';
+        fb.classList.add('bad');
+        return;
+      }
+      // accept the answer if it rounds to the same value, within 1%
+      const ok = Math.abs(val - answer) <= Math.max(0.0015, answer * 0.01);
+      if (ok) {
+        fb.textContent = `Correct: N.F. ≈ ${answer.toFixed(3)}"`;
+        fb.classList.add('good');
+      } else {
+        fb.textContent = 'Not quite. Check your aperture (A = n × p) and try again.';
+        fb.classList.add('bad');
+      }
+    }
+    checkBtn.addEventListener('click', check);
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') check(); });
+  }
+
+  document.querySelectorAll('.problem').forEach(setupProblem);
+</script>
+
+</body>
+</html>
